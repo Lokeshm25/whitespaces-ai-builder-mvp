@@ -266,7 +266,14 @@ def draft_gas_levels(goal_statement: str, competency: str) -> tuple[dict, str]  
 
 **Exit check:** green; one real draft produced by Groq or Ollama. Commit `feat(ai): swappable provider layer with draft store`.
 
-## Phase 5 — Views and Streamlit UI (≈ 45 min)
+## Phase 5 — Views and Streamlit UI (≈ 45 min) ✅
+
+**Review notes (2026-12-21, before implementing):**
+- Streamlit 1.68 docs (Context7): `use_container_width` is deprecated; use the defaults or `width="stretch"`. `streamlit.testing.v1.AppTest` can drive the app from pytest. Added `tests/test_app.py`, so the role-by-tab smoke test is automated (sponsor page text never contains the note; only the coach page shows the wellbeing alert; AI off disables the draft button). The manual click-through stays for visual checks.
+- The AI switch: the sidebar toggle sets `os.environ["AI_ENABLED"]`, which `ai.is_enabled()` already prefers over `.env`. There's still one switch, enforced inside `ai.py`. shortcut: a process-wide setting, fine for one local user.
+- Session detail by role: Coach sees date, rating, commitments, sponsor check-in and the private note; Coachee sees date, rating and commitments; Sponsor and Partner see date and rating only.
+- `caseload_view` raises `PermissionError` for the Sponsor and the Coachee (stricter than returning an empty list); a test covers it.
+- AI drafts are saved against the coachee ID (a new goal has no goal ID yet), and `ai.level_warnings()` is shown next to the Draft label.
 
 ### 5a `src/views.py` (pure, tested)
 ```python
@@ -275,21 +282,26 @@ def pathway_view(ds, coachee_id, role) -> dict   # goals, levels, baseline, late
 def caseload_view(ds, role, coach_id=None) -> list[dict]  # Coach: own coachees, all flags incl. escalation; Partner: everyone, no escalation
 def can_see_issues(role) -> bool               # Partner and Coach
 ```
-- [ ] `test_sponsor_never_sees_private_note` — no `private_note` key anywhere in the sponsor pathway (checked recursively)
-- [ ] `test_only_coach_sees_escalation` — for CE17: Coach → alert; Sponsor, Partner, Coachee → none
-- [ ] `test_coach_sees_only_own_caseload` — C01 sees CE01–CE05 only
-- [ ] `test_partner_sees_all_without_escalation`
+- [x] `test_sponsor_never_sees_private_note` — no `private_note` key anywhere in the sponsor pathway (checked recursively)
+- [x] `test_only_coach_sees_escalation` — for CE17: Coach → alert; Sponsor, Partner, Coachee → none
+- [x] `test_coach_sees_only_own_caseload` — C01 sees CE01–CE05 only
+- [x] `test_partner_sees_all_without_escalation`
 
 ### 5b `app.py`
 Sidebar: role select → a second select (Coachee: which coachee; Coach: which coach; Sponsor: which coachee they sponsor; Partner: none) · AI status badge ("AI: off" / "AI: Groq" / "AI: Ollama").
 
 Pages (`st.tabs`, shown per role):
-- [ ] **Pathway** — per goal: statement, competency, a 5-level table (latest level highlighted), baseline, latest, a `st.line_chart` trend; commitments (Coachee/Coach); the private note (Coach only)
-- [ ] **Caseload** (Coach, Partner) — a table of coachees × flags with reasons; for the Coach, a red banner per escalated coachee: **"Refer under the wellbeing protocol"**; a coach capacity table with over-max highlighted
-- [ ] **Outcomes** (Partner) — the cohort GAS, share at 0 or above, **the formula text from `GAS_FORMULA`**, and the two split tables with n
-- [ ] **Data issues** (Partner, Coach) — the `issues` table (file, line, ID, field, problem, action, note) with action counts
-- [ ] **AI draft** (Coach) — goal statement + competency → "Draft with AI" (disabled with the reason when AI is off) → editable 5 fields labelled **Draft** → "Approve as <coach name>" → saved; the history shows approver and time
-- [ ] Manual smoke test: click every role × tab, with AI off and on; restart the app and check the approvals persist
+- [x] **Pathway** — per goal: statement, competency, a 5-level table (latest level highlighted), baseline, latest, a `st.line_chart` trend; commitments (Coachee/Coach); the private note (Coach only)
+- [x] **Caseload** (Coach, Partner) — a table of coachees × flags with reasons; for the Coach, a red banner per escalated coachee: **"Refer under the wellbeing protocol"**; a coach capacity table with over-max highlighted
+- [x] **Outcomes** (Partner) — the cohort GAS, share at 0 or above, **the formula text from `GAS_FORMULA`**, and the two split tables with n
+- [x] **Data issues** (Partner, Coach) — the `issues` table (file, line, ID, field, problem, action, note) with action counts
+- [x] **AI draft** (Coach) — goal statement + competency → "Draft with AI" (disabled with the reason when AI is off) → editable 5 fields labelled **Draft** → "Approve as <coach name>" → saved; the history shows approver and time
+- [x] Manual smoke test: click every role × tab, with AI off and on; restart the app and check the approvals persist
+
+- [x] (added) `tests/test_app.py`: 9 AppTest tests (every role renders; formula and score shown; partner never sees wellbeing; coach sees the alert and private notes as a positive control; sponsor sees no note; AI off disables drafting); `test_caseload_refused_for_other_roles`, `test_coachee_sees_commitments_sponsor_does_not`, `test_missing_baseline_shown_not_hidden`
+- [x] (added from the smoke test) number warning in `level_warnings` (ai_log entry 6); trend chart on a fixed −2..+2 axis (Altair); plain column headers; readable UTC timestamps; approved levels shown with "(edited by coach)" marks; Deploy button hidden (`toolbarMode = "minimal"`)
+
+**Result:** 86 passed. Browser smoke test (Playwright, 2026-12-21): Partner outcomes/issues, Coach Omar caseload with the CE17 alert and over-capacity, Sponsor CE17 with no note or alert, a live Groq draft → coach edit → approval saved with both versions, and the AI toggle turning off.
 
 **Exit check:** `pytest -q` green; the smoke test is done and noted in the PR or commit. Commit `feat(ui): role views, caseload, outcomes, issues, AI draft`.
 

@@ -122,9 +122,14 @@ def _body(text: str) -> str:
     return text.split(":", 1)[-1].strip().lower().rstrip(".")
 
 
-def level_warnings(levels: dict[str, str]) -> list[str]:
+def level_warnings(levels: dict[str, str], goal: str = "") -> list[str]:
     """Cheap checks shown to the coach next to a Draft. Code can't judge meaning; the human approval can."""
     warnings = []
+    goal_numbers = set(re.findall(r"\d+", goal))
+    for k in LEVEL_KEYS:
+        if added := sorted(set(re.findall(r"\d+", levels[k])) - goal_numbers):
+            warnings.append(f"Level {k} contains a number not in the goal ({', '.join(added)}). "
+                            "Targets are the coach's call. Check before approving.")
     for lo, hi in zip(LEVEL_KEYS, LEVEL_KEYS[1:]):
         a, b = _body(levels[lo]), _body(levels[hi])
         if a and b and (a in b or b in a):

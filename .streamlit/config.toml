@@ -1,3 +1,7 @@
 [browser]
 # No usage telemetry leaves the laptop (client data is sensitive)
 gatherUsageStats = false
+
+[client]
+# Hide the Deploy button: this app runs locally
+toolbarMode = "minimal"

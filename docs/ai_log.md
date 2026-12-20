@@ -37,4 +37,10 @@
 - **Caught how:** reading the live output before relying on it.
 - **Fix:** `ai.level_warnings()` flags adjacent levels whose outcome text contains the other's. The coach sees the warning next to the **Draft** label. It warns rather than blocks, because only the human approval can judge meaning. Test: `test_warns_when_levels_overlap` uses this exact output.
 
+### 6 — Groq invented a target number the prompt told it not to
+- **Delegated:** a live draft from Groq `gpt-oss-120b` in the app (Coach Omar, goal "AML concerns raised within the same week").
+- **What went wrong:** the +1 level said "raised within **2‑3 days** of identification", even though the prompt says "Do not invent numbers". A target like that is the coach's decision with the coachee, not the model's.
+- **Caught how:** reading the draft during the browser smoke test of the AI draft tab.
+- **Fix:** `ai.level_warnings(levels, goal)` now also warns when a level contains a number that isn't in the goal text. In the demo, the coach edited that line before approving, and the record keeps both versions. Tests: `test_warns_on_invented_number` (this exact output) and `test_number_from_goal_is_fine`.
+
 <!-- Add entries as they happen in Phases 1–5: what was delegated, what went wrong, how it was caught, which test now prevents it. Aim for 3–5 in total. -->

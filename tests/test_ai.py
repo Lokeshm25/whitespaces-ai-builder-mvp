@@ -90,6 +90,25 @@ def test_warns_when_levels_overlap():
     assert any("-1 and 0" in w for w in warnings)
 
 
+def test_warns_on_invented_number():
+    # Real Groq gpt-oss-120b output (2026-12-21) invented "2-3 days" despite the prompt. See ai_log entry 6.
+    groq_draft = {
+        "-2": "Worse than today: AML concerns are often not raised within a week",
+        "-1": "No change from baseline: AML concerns are raised after a week or later",
+        "0": "Expected: AML concerns are raised within the same week",
+        "+1": "Better than expected: AML concerns are raised within 2\u20113 days of identification",
+        "+2": "Best plausible: AML concerns are raised on the same day they are identified",
+    }
+    goal = "Improve raising conduct issues early so that: AML concerns raised within the same week"
+    warnings = ai.level_warnings(groq_draft, goal)
+    assert len(warnings) == 1 and "Level +1" in warnings[0] and "2, 3" in warnings[0]
+
+
+def test_number_from_goal_is_fine():
+    levels = {**ai._EXAMPLE, "0": "Expected: monthly 1:1s held with all 6 direct reports"}
+    assert ai.level_warnings(levels, "Monthly 1:1s with all 6 direct reports") == []
+
+
 def test_no_warning_for_house_style_levels():
     assert ai.level_warnings(ai._EXAMPLE) == []
 

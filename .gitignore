@@ -16,3 +16,6 @@ Given Task Details/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Browser test artifacts
+.playwright-mcp/
