@@ -54,7 +54,8 @@ The pre-session coach brief, the Arabic RTL toggle, login (the brief says a role
 - **No session in 28 days:** days from the last valid session to AS_OF > 28.
 - **Flat rating:** any goal whose last 3 valid ratings are equal.
 - **Commitments kept < 50%:** total kept ÷ total made across valid sessions, excluding blocked commitment values.
-- **Escalation:** any valid session with escalation = Y after normalising ("yes", "y", "true" → Y; "no", "n", "false" → N). **Any other value is treated as Y and flagged** (fail safe: never miss a wellbeing case).
+- **Escalation:** any valid session with escalation = Y after normalising ("yes", "y", "true" → Y; "no", "n", "false" → N). **Any other value is treated as Y and flagged** (fail safe: never miss a wellbeing case). On the Data issues tab, an escalation row's details are shown only to that coachee's coach. Everyone else sees the row counted, with its details hidden.
+- **No known coach:** the coachee's `coach_id` isn't in coaches.csv. This flag is visible to the partner, because no coach's caseload lists the coachee, so nobody else would see their flags, an escalation included.
 - **Coach over maximum:** unique active coachees (start ≤ AS_OF ≤ end) > `max_active_coachees`. Coachees with an unknown coach are counted under "Unknown (C05)".
 
 ## D9 — Models: Groq `openai/gpt-oss-120b`, Ollama `qwen2.5:7b`

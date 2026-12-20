@@ -6,10 +6,9 @@ goals and progress, never notes; the partner sees everyone's caseload without es
 from __future__ import annotations
 
 from src import metrics as m
-from src.ingest import GAS_LEVELS, Dataset
+from src.ingest import GAS_LEVELS, LEVEL_KEYS, Dataset
 
 ROLES = ["Partner", "Coach", "Sponsor", "Coachee"]
-LEVEL_KEYS = ["-2", "-1", "0", "+1", "+2"]
 
 # Session columns each role may see
 _SESSION_FIELDS = {
@@ -39,7 +38,7 @@ def pathway_view(ds: Dataset, coachee_id: str, role: str) -> dict:
         goals.append({
             "goal_id": gid, "statement": g["goal_statement"], "competency": g["competency"],
             "levels": {k: g[col] or "(not written)" for k, col in zip(LEVEL_KEYS, GAS_LEVELS)},
-            "baseline": g["baseline_rating"], "latest": m.latest_rating(ds, gid),
+            "baseline": g["baseline_rating"], "latest": ratings[gid][-1][1] if ratings.get(gid) else None,
             "trend": ratings.get(gid, []), "sessions": sessions,
         })
     alerts = []
@@ -48,7 +47,7 @@ def pathway_view(ds: Dataset, coachee_id: str, role: str) -> dict:
     return {
         "coachee_id": coachee_id, "name": c["display_name"], "role_type": c["role_type"],
         "function": c["function"], "bank": c["bank"], "location": c["location"],
-        "track": c["nationalisation_track"], "coach": _coach_name(ds, c["coach_id"]),
+        "track": c["nationalisation_track"], "coach": m.coach_name(ds, c["coach_id"]),
         "gas": m.coachee_gas(ds, coachee_id), "goals": goals, "alerts": alerts,
     }
 
@@ -64,13 +63,24 @@ def caseload_view(ds: Dataset, role: str, coach_id: str | None = None) -> list[d
         flags = m.coachee_flags(ds, cid, include_coach_only=coach_view)
         gas = m.coachee_gas(ds, cid)
         rows.append({
-            "coachee_id": cid, "name": c["display_name"], "coach": _coach_name(ds, c["coach_id"]),
+            "coachee_id": cid, "name": c["display_name"], "coach": m.coach_name(ds, c["coach_id"]),
             "gas": None if gas is None else round(gas, 2),
             "flags": "; ".join(reason for _, reason in flags),
         })
     return rows
 
 
-def _coach_name(ds: Dataset, coach_id: str) -> str:
-    coach = ds.coaches.get(coach_id)
-    return coach["coach_name"] if coach else f"Unknown ({coach_id})"
+def issues_view(ds: Dataset, role: str, coach_id: str | None = None) -> list[dict]:
+    """Every issue is listed, so the count stays honest, but escalation detail is shown only to that coachee's coach."""
+    if not can_see_issues(role):
+        raise PermissionError(f"{role} cannot see data issues")
+    rows = []
+    for i in ds.issues:
+        row = {k: v for k, v in i.__dict__.items() if k not in ("coach_only", "coachee_id")}
+        owner = ds.coachees.get(i.coachee_id, {}).get("coach_id")
+        if i.coach_only and (role != "Coach" or owner != coach_id):
+            row.update(line=None, record_id="(hidden)",
+                       problem="Escalation field had a non-standard value",
+                       note="Details are visible to the coachee's coach only")
+        rows.append(row)
+    return rows

@@ -96,6 +96,11 @@ def flag_low_commitments(ds: Dataset, coachee_id: str) -> str | None:
     return None
 
 
+def flag_no_known_coach(ds: Dataset, coachee_id: str) -> str | None:
+    c = ds.coachees[coachee_id]
+    return None if c["coach_known"] else f"Coach {c['coach_id']} isn't in coaches.csv: assign a coach"
+
+
 def flag_escalation(ds: Dataset, coachee_id: str) -> str | None:
     hits = [s["session_id"] for s in _sessions(ds, coachee_id) if s["escalation"]]
     return f"Refer under the wellbeing protocol (session {', '.join(hits)})" if hits else None
@@ -114,6 +119,7 @@ FLAGS = [
     Flag("no_recent_session", f"No session in {NO_SESSION_DAYS} days", flag_no_recent_session),
     Flag("flat_rating", f"No rating change over last {FLAT_WINDOW} sessions", flag_flat_rating),
     Flag("low_commitments", f"Under {MIN_COMMITMENT_RATE:.0%} of commitments kept", flag_low_commitments),
+    Flag("no_known_coach", "No known coach", flag_no_known_coach),
     Flag("escalation", "Escalation", flag_escalation, coach_only=True),
 ]
 
@@ -125,6 +131,11 @@ def coachee_flags(ds: Dataset, coachee_id: str, include_coach_only: bool) -> lis
 
 
 # ---------- Coach caseload ----------
+
+def coach_name(ds: Dataset, coach_id: str) -> str:
+    coach = ds.coaches.get(coach_id)
+    return coach["coach_name"] if coach else f"Unknown ({coach_id})"
+
 
 def coach_caseload(ds: Dataset) -> list[dict]:
     active: dict[str, list[str]] = defaultdict(list)
@@ -138,7 +149,7 @@ def coach_caseload(ds: Dataset) -> list[dict]:
         n = len(active[coach_id])
         rows.append({
             "coach_id": coach_id,
-            "name": coach["coach_name"] if coach else f"Unknown ({coach_id})",
+            "name": coach_name(ds, coach_id),
             "active": n, "max": cap, "over_max": cap is not None and n > cap,
             "coachees": sorted(active[coach_id]),
         })

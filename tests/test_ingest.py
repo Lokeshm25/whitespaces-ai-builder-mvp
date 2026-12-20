@@ -106,3 +106,22 @@ def test_types_converted(ds):
     assert s["sponsor_checkin"] is True and s["escalation"] is False
     assert ds.coaches["C04"]["max_active_coachees"] == 4
     assert ds.coachees["CE01"]["engagement_start"] == date(2026, 6, 22)
+
+
+def test_row_with_extra_fields_blocked(make_data):
+    """An unquoted comma (e.g. in a private note) gives a row too many fields: block it, don't crash."""
+    out = make_data({})
+    with (out / "sessions.csv").open("a", encoding="utf-8", newline="") as f:
+        f.write("S9999" + "," * 12 + "\r\n")
+    ds = load_dataset(out)
+    hit = [i for i in ds.issues if i.record_id == "S9999"]
+    assert len(hit) == 1 and hit[0].action == "block"
+    assert not any(s["session_id"] == "S9999" for s in ds.sessions)
+
+
+def test_row_with_missing_fields_blocked(make_data):
+    out = make_data({})
+    with (out / "sessions.csv").open("a", encoding="utf-8", newline="") as f:
+        f.write("S9998,G001\r\n")
+    hit = [i for i in load_dataset(out).issues if i.record_id == "S9998"]
+    assert len(hit) == 1 and hit[0].action == "block"

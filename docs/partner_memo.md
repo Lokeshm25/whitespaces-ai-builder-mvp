@@ -1,13 +1,14 @@
 # Partner memo: 1:1 coaching cohort, as of 10 Dec 2026
 
-**The answer:** the cohort is on track. All 21 coachees are at or above their expected outcome, with an average Goal Attainment Scaling (GAS) score of **+1.17** on a scale from −2 to +2. But four coachees and one coach need action this week, listed below.
+**The answer:** the cohort is on track. All 21 coachees are at or above their expected outcome, with an average Goal Attainment Scaling (GAS) score of **+1.17** on a scale from −2 to +2. But five coachees and one coach need action this week, listed below.
 
 ## Act this week
 1. **Coach Omar has 6 coachees against a maximum of 4.** Move two to Coach Amal or Coach Ravi, who each have one place free.
 2. **Coachee 05 (Coach Amal) and Coachee 12 (Coach Leena) have had no session for 40 days.** Both last met on 31 Oct. Ask the coaches to book a session or confirm the engagement is paused.
 3. **Coachee 14 (Coach Leena) has kept 5 of 35 commitments (14%).** Agreements are made in sessions but not kept between them. Coach Leena should review the commitments with them, and with the sponsor if needed.
 4. **Coachee 08 (Coach Ravi) has been flat for 3 sessions** on two goals (G017, G018). The goals may need new levels, or a different approach.
-5. **Two wellbeing referrals are open.** Their coaches hold them under the wellbeing protocol. The tool keeps the details with the coach and never shows them to partners or sponsors, so no action is needed from you beyond knowing they exist.
+5. **Coachee 21 has no coach on file.** Their record names coach C05, who isn't in the coach list, so no coach sees their alerts. Assign a coach this week.
+6. **Two wellbeing referrals are open.** Their coaches hold them under the wellbeing protocol. The tool keeps the details with the coach and never shows them to partners or sponsors, so no action is needed from you beyond knowing they exist.
 
 ## What the data shows
 - **Score:** each coachee's score is the average of the latest rating on each of their goals. The cohort score is the average across the 21 coachees.

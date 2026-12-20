@@ -14,7 +14,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-LEVEL_KEYS = ("-2", "-1", "0", "+1", "+2")
+from src.ingest import LEVEL_KEYS
 _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
@@ -69,7 +69,11 @@ def _call(p: dict, messages: list[dict]) -> str:
         headers["Authorization"] = f"Bearer {p['key']}"
     req = urllib.request.Request(f"{p['base_url']}/chat/completions", json.dumps(body).encode(), headers)
     with urllib.request.urlopen(req, timeout=p["timeout"]) as resp:
-        return json.load(resp)["choices"][0]["message"]["content"]
+        data = json.load(resp)
+    try:
+        return data["choices"][0]["message"]["content"] or ""  # reasoning models can return content=None
+    except (KeyError, IndexError, TypeError) as e:
+        raise AIBadOutput(f"unexpected response shape: {str(data)[:80]}") from e
 
 
 # One example in this dataset's own wording (goals.csv, G001), so drafts match the house style.
@@ -101,6 +105,8 @@ def build_gas_prompt(goal_statement: str, competency: str) -> list[dict]:
 
 
 def parse_gas_levels(text: str) -> dict[str, str]:
+    if not isinstance(text, str):
+        raise AIBadOutput(f"no text in the response: {text!r}")
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
     try:
         data = json.loads(cleaned)

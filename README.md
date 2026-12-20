@@ -33,7 +33,7 @@ Choose a role in the sidebar under "View as". There is no login: the brief says 
 | Load the 4 CSVs and catch bad data | All 11 planted errors are found. Each is blocked, flagged or corrected, with its file and line, on the **Data issues** tab. The raw CSVs are never edited. |
 | Pathway per coachee | **Pathway** tab: each goal's 5 levels, the baseline, the latest rating, and a trend chart. |
 | One way of scoring progress | **Outcomes** tab: the cohort GAS score, the share at or above expected, and the formula on screen. |
-| Who needs attention | **Caseload** tab. A coachee is flagged for: no session in more than 28 days, a flat rating over the last 3 sessions, or under 50% of commitments kept. A coach is flagged when over their maximum caseload. |
+| Who needs attention | **Caseload** tab. A coachee is flagged for: no session in more than 28 days, a flat rating over the last 3 sessions, or under 50% of commitments kept. A coachee whose coach isn't on file is flagged for the partner to assign one. A coach is flagged when over their maximum caseload. |
 | Wellbeing escalation | Only the coach sees "Refer under the wellbeing protocol". It is never shown to the sponsor or partner, and never sent to the AI. |
 | Access by role | The partner sees everything except escalation details. The coach sees their own coachees, including private notes. The sponsor sees goals and progress only. The coachee sees their own data only. |
 
@@ -54,7 +54,7 @@ src/ai.py     the only code that calls an LLM (Groq, then Ollama)
 src/store.py  the only code that saves anything (var/approvals.json)
 ```
 
-**Tests:** `pytest -q` runs 86 tests in about 5 seconds, with no network. They cover:
+**Tests:** `pytest -q` runs 93 tests in about 5 seconds, with no network. They cover:
 - every planted error, by file, line and action
 - the GAS score and every flag
 - role filtering (a sponsor never sees a private note)

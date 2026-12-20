@@ -66,3 +66,24 @@ def test_issue_and_ai_access():
     assert v.can_see_issues("Partner") and v.can_see_issues("Coach")
     assert not v.can_see_issues("Sponsor") and not v.can_see_issues("Coachee")
     assert v.can_use_ai("Coach") and not any(v.can_use_ai(r) for r in ("Partner", "Sponsor", "Coachee"))
+
+
+def _s0014(rows):
+    return [r for r in rows if r["field"] == "escalation_flag"]
+
+
+def test_partner_issues_hide_escalation_detail(ds):
+    rows = v.issues_view(ds, "Partner")
+    assert len(rows) == len(ds.issues)  # still counted, so the total stays honest
+    text = _text(_s0014(rows))
+    assert "S0014" not in text and "escalation raised" not in text
+
+
+def test_coach_sees_own_escalation_issue_only(ds):
+    assert "escalation raised" in _text(_s0014(v.issues_view(ds, "Coach", "C01")))  # CE02 is Amal's
+    assert "S0014" not in _text(_s0014(v.issues_view(ds, "Coach", "C04")))
+
+
+def test_issues_refused_for_other_roles(ds):
+    with pytest.raises(PermissionError):
+        v.issues_view(ds, "Sponsor")

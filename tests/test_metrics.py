@@ -88,9 +88,16 @@ def test_escalation_hidden_without_coach_scope(ds):
 
 
 def test_every_flag_registered(ds):
-    assert {f.key for f in m.FLAGS} == {"no_recent_session", "flat_rating", "low_commitments", "escalation"}
+    assert {f.key for f in m.FLAGS} == {"no_recent_session", "flat_rating", "low_commitments", "no_known_coach", "escalation"}
     assert [f.key for f in m.FLAGS if f.coach_only] == ["escalation"]
 
 
 def test_formula_text_present():
     assert "mean" in m.GAS_FORMULA and "equal weights" in m.GAS_FORMULA
+
+
+def test_flag_no_known_coach(ds):
+    """CE21's coach C05 isn't in coaches.csv, so no coach would ever see their flags: the partner must."""
+    assert m.flag_no_known_coach(ds, "CE21") == "Coach C05 isn't in coaches.csv: assign a coach"
+    assert ("no_known_coach", m.flag_no_known_coach(ds, "CE21")) in m.coachee_flags(ds, "CE21", include_coach_only=False)
+    assert m.flag_no_known_coach(ds, "CE01") is None

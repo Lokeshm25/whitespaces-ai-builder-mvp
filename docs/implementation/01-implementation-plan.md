@@ -322,8 +322,18 @@ Pages (`st.tabs`, shown per role):
 
 ## Phase 7 — Verify and submit
 
-- [ ] Fresh clone into a temporary folder → the 3 commands → app runs; `pytest -q` green
-- [ ] `code-review` (medium) + `simplify`; fix the real findings
+**Review notes (2026-12-21, before implementing):**
+- The repo already has its remote, `github.com/Lokeshm25/whitespaces-ai-builder-mvp`, which is public and still empty. Push `main` there.
+- Before pushing, a scan of the full git history found no API key and no `.env`, and `Given Task Details/` is not tracked.
+- The fresh-clone check uses a clean virtual environment in a temporary folder, so it proves that `requirements.txt` is complete.
+- The code review runs over the whole build, from the first commit to now, not just the last diff.
+- Order: clone check → code review and simplify → push → demo (recorded by Lokesh against the pushed code) → email draft.
+
+- [x] Fresh clone into a temporary folder → the 3 commands → app runs; `pytest -q` green
+- [x] `code-review` (medium) + `simplify`; fix the real findings
 - [ ] Record the demo (≤ 2 min) following `docs/plans/02-demo-script.md`
-- [ ] Push to a public GitHub repo; check the README renders
+- [x] Push to a public GitHub repo; check the README renders
+- [x] (added) `views.issues_view`, `metrics.flag_no_known_coach`, malformed-row blocking in `_read`, malformed AI responses fall back, per-session AI toggle; 7 new tests
 - [ ] Draft the email to jyoti@whitespaces.com (subject "Tool A – Lokesh Maheshwari") with the 5 items; **Lokesh sends it himself**
+
+**Result:** fresh clone in a clean venv: install OK, 86 tests green, app serves (before the review fixes). The code review found 5 real issues; all are fixed with tests (93 pass). The worst was that the partner could see escalation detail on the Data issues tab (now ai_log entry 4). Simplify applied: `LEVEL_KEYS` and the coach-name fallback are each defined once, tabs are built from `views.can_*`, issues carry `coach_only` and `coachee_id` from ingest, and the AI `except` is narrow with the response shape checked in `_call`. Skipped: per-coachee indexes for 10,000+ coachees (fine at 21; a live-round talking point), caching `.env` reads, and deriving `label` from `status` (CLAUDE.md wants the label stored). Browser check: the partner sees the escalation issue hidden; Coach Amal sees it in full.

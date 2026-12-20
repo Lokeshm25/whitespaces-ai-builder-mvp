@@ -44,7 +44,8 @@ def test_partner_outcomes_show_formula_and_score(app):
 
 
 def test_partner_never_sees_wellbeing(app):
-    assert "wellbeing" not in page_text(app("Partner", coachee="CE17")).lower()
+    text = page_text(app("Partner", coachee="CE17")).lower()
+    assert "wellbeing" not in text and "escalation raised" not in text  # incl. the Data issues tab
 
 
 def test_coach_sees_wellbeing_alert(app):

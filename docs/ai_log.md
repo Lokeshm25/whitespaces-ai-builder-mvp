@@ -25,11 +25,13 @@
 - **Caught how:** reading the drafts side by side against the 49 real goals in `goals.csv`.
 - **Fix:** `qwen3.8-27b` dropped (decision D9); the prompt now states the 5-level convention and includes one real example (G001). `test_prompt_states_level_convention` keeps that wording in the prompt.
 
-### 4 — Claude's privacy test confused two meanings of "escalation"
-- **Delegated:** Claude Code wrote a test that the AI prompt never contains private notes or escalations (banned words: "note", "escalation", "wellbeing", …).
-- **What went wrong:** the test's own sample goal was "team closes reconciliations *without escalation*", a business escalation, so the test failed for the wrong reason. A keyword check can't tell a work escalation from a wellbeing escalation.
-- **Caught how:** the test ran red before the feature was finished; reading the failure showed that the word came from the goal text, not from a leak.
-- **Fix:** the test now checks what matters: the fixed prompt text has no note or escalation data, and the only user input is exactly the goal and the competency. A second test (`test_draft_signature_cannot_take_notes`) asserts that the function cannot even receive a note.
+### 4 — Claude's escalation privacy had two gaps: a test that tested the wrong thing, and a real leak
+- **Delegated:** Claude Code wrote the privacy rules and their tests: escalations and private notes never reach the AI, and only the coachee's coach sees escalation details.
+- **What went wrong (1), a test:** the test that the AI prompt holds no private data banned words such as "escalation". Its own sample goal was "team closes reconciliations *without escalation*", a business escalation, so it failed for the wrong reason. A keyword check can't tell a work escalation from a wellbeing one.
+- **What went wrong (2), a leak:** the role rules covered the Pathway and Caseload tabs, but the **Data issues** tab listed every issue to the partner. One row read "escalation_flag is 'yes' … escalation raised for the coach" for session S0014. All 86 tests passed, because none checked that tab.
+- **Caught how:** (1) the test ran red before the feature was finished, and reading the failure showed that the word came from the goal text. (2) A code review pass over the whole build (Claude Code `/code-review`, before submission) read the issue log against the access rules.
+- **Fix:** (1) the test now checks that the fixed prompt text holds no note or escalation data and that the only user input is the goal and competency; `test_draft_signature_cannot_take_notes` asserts the function can't even receive a note. (2) Ingest now marks escalation issues as coach-only and records the coachee. `views.issues_view` still counts every issue, but it hides the details from anyone except that coachee's coach. Tests: `test_partner_issues_hide_escalation_detail`, `test_coach_sees_own_escalation_issue_only`, and `test_partner_never_sees_wellbeing`, which now also covers the Data issues tab.
+- **Lesson:** a privacy rule needs a test on every screen, not only on the screens it was designed for.
 
 ### 5 — Both models produced levels a coach couldn't use as written
 - **Delegated:** live drafts of the 5 levels for the goal "AML concerns raised within the same week", once from local `qwen2.5:7b` (Ollama) and once from Groq `gpt-oss-120b` in the app.

@@ -1,5 +1,4 @@
 """Coaching Pathway Tracker: Streamlit UI. Renders src/views.py output; no business logic here."""
-import os
 from collections import Counter
 
 import altair as alt
@@ -35,14 +34,10 @@ label = {"Coachee": "I am", "Sponsor": "Coachee I sponsor"}.get(role, "Coachee")
 coachee_id = st.sidebar.selectbox(label, my_coachees,
                                   format_func=lambda c: f"{ds.coachees[c]['display_name']} ({c})")
 
-# The admin switch is AI_ENABLED in .env; this toggle can only turn AI off for the session.
-# shortcut: sets a process-wide env var, fine for one local user; per-user settings would need sessions.
-allowed = st.session_state.setdefault("ai_allowed", ai.is_enabled())
-if allowed:
-    on = st.sidebar.toggle("AI on", value=True)
-    os.environ["AI_ENABLED"] = "true" if on else "false"
+# The admin switch is AI_ENABLED in .env; this toggle can only turn AI off, for this browser session.
+ai_on = ai.is_enabled() and st.sidebar.toggle("AI on", value=True)
 st.sidebar.markdown(
-    f"**AI:** on ({' → '.join(ai.active_provider_names())})" if ai.is_enabled()
+    f"**AI:** on ({' → '.join(ai.active_provider_names())})" if ai_on
     else "**AI:** off. Everything except AI drafts still works.")
 
 
@@ -67,10 +62,9 @@ def render_pathway(cid: str):
         st.markdown(f"#### {g['goal_id']} · {g['competency']}")
         st.write(g["statement"])
         marks = {k: [] for k in views.LEVEL_KEYS}
-        if g["baseline"] is not None:
-            marks[f"{g['baseline']:+d}".replace("+0", "0")].append("baseline")
-        if g["latest"] is not None:
-            marks[f"{g['latest']:+d}".replace("+0", "0")].append("latest")
+        for label, rating in (("baseline", g["baseline"]), ("latest", g["latest"])):
+            if rating is not None:
+                marks[views.LEVEL_KEYS[rating + 2]].append(label)
         st.dataframe(pd.DataFrame([{"Level": k, "Description": t, "": ", ".join(marks[k])}
                                    for k, t in g["levels"].items()]), hide_index=True)
         cols = st.columns(2)
@@ -117,7 +111,7 @@ def render_issues():
     counts = Counter(i.action for i in ds.issues)
     st.markdown(f"**{len(ds.issues)} data issues found:** {counts['block']} blocked (left out), "
                 f"{counts['flag']} flagged (kept, shown with a warning), {counts['correct']} corrected (in code, never in the file).")
-    st.dataframe(pd.DataFrame([i.__dict__ for i in ds.issues]), hide_index=True,
+    st.dataframe(pd.DataFrame(views.issues_view(ds, role, coach_id)), hide_index=True,
                  height=35 * (len(ds.issues) + 1) + 3)  # show every issue without scrolling
 
 
@@ -129,9 +123,9 @@ def render_ai_draft():
                           format_func=lambda c: f"{ds.coachees[c]['display_name']} ({c})")
     goal = st.text_input("Goal statement", placeholder="Improve delegation so that: …")
     competency = st.text_input("Competency", placeholder="Delegation")
-    if not ai.is_enabled():
+    if not ai_on:
         st.caption("AI is off: drafting is disabled. Write the levels by hand in the coaching session.")
-    if st.button("Draft with AI", disabled=not ai.is_enabled() or not goal.strip()):
+    if st.button("Draft with AI", disabled=not ai_on or not goal.strip()):
         try:
             with st.spinner("Drafting…"):
                 levels, provider = ai.draft_gas_levels(goal, competency)
@@ -165,14 +159,18 @@ def render_ai_draft():
 
 
 # ---------- Tabs per role ----------
+pathway = lambda: render_pathway(coachee_id)  # noqa: E731
 TABS = {
-    "Partner": [("Outcomes", render_outcomes), ("Caseload", render_caseload),
-                ("Pathway", lambda: render_pathway(coachee_id)), ("Data issues", render_issues)],
-    "Coach": [("Caseload", render_caseload), ("Pathway", lambda: render_pathway(coachee_id)),
-              ("AI draft", render_ai_draft), ("Data issues", render_issues)],
-    "Sponsor": [("Pathway", lambda: render_pathway(coachee_id))],
-    "Coachee": [("My pathway", lambda: render_pathway(coachee_id))],
-}
-for tab, render in zip(st.tabs([name for name, _ in TABS[role]]), [r for _, r in TABS[role]]):
+    "Partner": [("Outcomes", render_outcomes), ("Caseload", render_caseload), ("Pathway", pathway)],
+    "Coach": [("Caseload", render_caseload), ("Pathway", pathway)],
+    "Sponsor": [("Pathway", pathway)],
+    "Coachee": [("My pathway", pathway)],
+}[role]
+if views.can_use_ai(role):
+    TABS.insert(2, ("AI draft", render_ai_draft))
+if views.can_see_issues(role):
+    TABS.append(("Data issues", render_issues))
+names, renders = zip(*TABS)
+for tab, render in zip(st.tabs(list(names)), renders):
     with tab:
         render()

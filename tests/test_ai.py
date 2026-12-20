@@ -143,3 +143,11 @@ def test_groq_skipped_without_key(monkeypatch):
     monkeypatch.setattr(ai, "_dotenv", lambda: {})
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     assert [p["name"] for p in ai.providers()] == ["ollama"]
+
+
+def test_malformed_response_falls_back(monkeypatch):
+    """A reasoning model can return content=None; that must fall back, not crash the page."""
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setattr(ai, "providers", lambda: [{"name": "groq"}, {"name": "ollama"}])
+    monkeypatch.setattr(ai, "_call", lambda p, m: None if p["name"] == "groq" else json.dumps(GOOD))
+    assert ai.draft_gas_levels(GOAL, "Delegation") == (GOOD, "ollama")

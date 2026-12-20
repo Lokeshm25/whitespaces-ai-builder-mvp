@@ -8,10 +8,12 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 
 AS_OF = date(2026, 12, 10)  # every calculation is "as of" this date (from the brief)
 GAS_LEVELS = ("level_minus2", "level_minus1", "level_0", "level_plus1", "level_plus2")
+LEVEL_KEYS = ("-2", "-1", "0", "+1", "+2")  # the same 5 levels, as shown and as the AI returns them
 _YES = {"Y", "YES", "TRUE", "1"}
 _NO = {"N", "NO", "FALSE", "0"}
 
@@ -25,6 +27,8 @@ class Issue:
     problem: str
     action: str  # "block" | "flag" | "correct"
     note: str
+    coachee_id: str = ""  # set when the issue is about one coachee's session
+    coach_only: bool = False  # escalation detail: shown only to that coachee's coach
 
 
 @dataclass
@@ -36,11 +40,15 @@ class Dataset:
     issues: list[Issue] = field(default_factory=list)
 
 
-def _read(path: Path):
-    """Yield (line_number, row) with every cell as a stripped string."""
+def _read(path: Path, log):
+    """Yield (line_number, row) with every cell as a stripped string. Rows with too many or too few fields are blocked."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
+            if None in row or None in row.values():  # DictReader: extra fields go under key None, missing ones are None
+                log(reader.line_num, next(iter(row.values())), "*", "row has a different number of fields from the header",
+                    "block", "Row ignored (likely an unquoted comma)")
+                continue
             yield reader.line_num, {k: (v or "").strip() for k, v in row.items()}
 
 
@@ -75,7 +83,7 @@ def load_dataset(data_dir: Path = Path("data")) -> Dataset:
 
 def _load_coaches(ds: Dataset, path: Path) -> None:
     log = _logger(ds, path.name)
-    for line, r in _read(path):
+    for line, r in _read(path, log):
         cid = r["coach_id"]
         if cid in ds.coaches:
             log(line, cid, "*", f"duplicate coach_id {cid}", "block", "Later row ignored")
@@ -91,7 +99,7 @@ def _load_coaches(ds: Dataset, path: Path) -> None:
 def _load_coachees(ds: Dataset, path: Path) -> None:
     log = _logger(ds, path.name)
     raw: dict[str, dict] = {}
-    for line, r in _read(path):
+    for line, r in _read(path, log):
         cid = r["coachee_id"]
         if cid in raw:
             same = "exact duplicate" if raw[cid] == r else "conflicting duplicate"
@@ -119,7 +127,7 @@ def _load_coachees(ds: Dataset, path: Path) -> None:
 
 def _load_goals(ds: Dataset, path: Path) -> None:
     log = _logger(ds, path.name)
-    for line, r in _read(path):
+    for line, r in _read(path, log):
         gid = r["goal_id"]
         if gid in ds.goals:
             log(line, gid, "*", f"duplicate goal_id {gid}", "block", "Later row ignored")
@@ -145,7 +153,7 @@ def _load_goals(ds: Dataset, path: Path) -> None:
 def _load_sessions(ds: Dataset, path: Path) -> None:
     log = _logger(ds, path.name)
     seen: set[str] = set()
-    for line, r in _read(path):
+    for line, r in _read(path, log):
         sid = r["session_id"]
         if sid in seen:
             log(line, sid, "*", f"duplicate session_id {sid}", "block", "Later row ignored")
@@ -193,7 +201,7 @@ def _load_sessions(ds: Dataset, path: Path) -> None:
                 "block", "Both values left out of the commitment rate")
             made = kept = None
 
-        escalation = _yes_no(log, line, sid, "escalation_flag", r["escalation_flag"], unknown=True,
+        escalation = _yes_no(partial(log, coachee_id=r["coachee_id"], coach_only=True), line, sid, "escalation_flag", r["escalation_flag"], unknown=True,
                              unknown_note="Treated as Y (fail safe: never miss a wellbeing case)")
         checkin = _yes_no(log, line, sid, "sponsor_checkin", r["sponsor_checkin"], unknown=False,
                           unknown_note="Treated as N")
@@ -219,6 +227,6 @@ def _yes_no(log, line, sid, column, text, *, unknown: bool, unknown_note: str) -
 
 
 def _logger(ds: Dataset, file: str):
-    def log(line, record_id, column, problem, action, note):
-        ds.issues.append(Issue(file, line, record_id, column, problem, action, note))
+    def log(line, record_id, column, problem, action, note, **extra):
+        ds.issues.append(Issue(file, line, record_id, column, problem, action, note, **extra))
     return log
