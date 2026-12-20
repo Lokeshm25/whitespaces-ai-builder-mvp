@@ -166,7 +166,14 @@ Rules, in this order (each rule produces one `Issue` with the given action):
 
 **Exit check:** `pytest -q` is green; `issues` has exactly 11 entries matching the audit table. Commit `feat(ingest): validation with issue log`.
 
-## Phase 3 — Metrics and flags (TDD, ≈ 35 min)
+## Phase 3 — Metrics and flags (TDD, ≈ 35 min) ✅
+
+**Review notes (2026-12-20, before implementing):**
+- `AS_OF` is imported from `src.ingest` (the Phase 2 change), not defined here.
+- `ds.sessions` is already sorted by (goal_id, date), so trend and latest-rating need no extra sorting.
+- "Coach over maximum" describes a coach, not a coachee, so it stays in `coach_caseload()` and not in the per-coachee `FLAGS` list.
+- Flat rating needs at least `FLAT_WINDOW` valid ratings on a goal; blank or blocked ratings are skipped, not treated as a change.
+- `goal_ratings()` also serves the Phase 5 trend chart, so nothing extra is needed for it.
 
 **File:** `src/metrics.py` · **Tests:** `tests/test_metrics.py`
 
@@ -193,18 +200,22 @@ def coach_caseload(ds) -> list[dict]  # coach_id, name, active, max, over_max: b
 Thresholds are named constants at the top: `NO_SESSION_DAYS = 28`, `FLAT_WINDOW = 3`, `MIN_COMMITMENT_RATE = 0.5`.
 
 **Tests (expected values from `findings/01-data-audit.md`):**
-- [ ] `test_cohort_gas` — mean == approx(1.167, abs=0.001), n == 21, share == 1.0
-- [ ] `test_gas_formula_by_hand` — CE01's GAS equals a hand-computed mean of its goals' latest ratings
-- [ ] `test_future_session_excluded_from_gas` — CE11's GAS == 0.5 (it would be 1.0 if S0125 leaked through)
-- [ ] `test_missing_rating_skipped_in_trend` — S0058 (blank rating) is left out of G012's trend (4 points, not 5) and doesn't stop the session counting for its date and commitments; G012's latest is still 0 from S0060. *(The original plan expected a "fallback" here; that was wrong, because S0058 isn't G012's latest session. See ai_log entry 2.)*
-- [ ] `test_blank_latest_rating_falls_back` — a tiny temporary dataset where the newest session's rating is blank → latest = the previous valid rating
-- [ ] `test_splits` — Finance 1.32 / 11, Non-finance 1.00 / 10; None 1.35 / 11, Emiratisation 1.03 / 6, Saudisation 0.88 / 4 (rounded to 2 decimal places)
-- [ ] `test_flag_no_recent_session` — exactly {CE05, CE12}
-- [ ] `test_flag_flat_rating` — exactly {CE08}
-- [ ] `test_flag_low_commitments` — exactly {CE14}, reason shows "5 of 35"
-- [ ] `test_flag_escalation` — exactly {CE02, CE17}
-- [ ] `test_coach_over_max` — only C04 is over (6 > 4); C02 has 5 active (not 6)
-- [ ] `test_escalation_hidden_without_coach_scope` — `coachee_flags(..., include_coach_only=False)` never returns the escalation flag
+- [x] `test_cohort_gas` — mean == approx(1.167, abs=0.001), n == 21, share == 1.0
+- [x] `test_gas_formula_by_hand` — CE01's GAS equals a hand-computed mean of its goals' latest ratings
+- [x] `test_future_session_excluded_from_gas` — CE11's GAS == 0.5 (it would be 1.0 if S0125 leaked through)
+- [x] `test_missing_rating_skipped_in_trend` — S0058 (blank rating) is left out of G012's trend (4 points, not 5) and doesn't stop the session counting for its date and commitments; G012's latest is still 0 from S0060. *(The original plan expected a "fallback" here; that was wrong, because S0058 isn't G012's latest session. See ai_log entry 2.)*
+- [x] `test_blank_latest_rating_falls_back` — a tiny temporary dataset where the newest session's rating is blank → latest = the previous valid rating
+- [x] `test_splits` — Finance 1.32 / 11, Non-finance 1.00 / 10; None 1.35 / 11, Emiratisation 1.03 / 6, Saudisation 0.88 / 4 (rounded to 2 decimal places)
+- [x] `test_flag_no_recent_session` — exactly {CE05, CE12}
+- [x] `test_flag_flat_rating` — exactly {CE08}
+- [x] `test_flag_low_commitments` — exactly {CE14}, reason shows "5 of 35"
+- [x] `test_flag_escalation` — exactly {CE02, CE17}
+- [x] `test_coach_over_max` — only C04 is over (6 > 4); C02 has 5 active (not 6)
+- [x] `test_escalation_hidden_without_coach_scope` — `coachee_flags(..., include_coach_only=False)` never returns the escalation flag
+
+- [x] (added) `test_every_flag_registered`, `test_formula_text_present`; `pyrightconfig.json` so the editor resolves `src` imports (clean screen share in the live round)
+
+**Result:** 43 passed. Cohort GAS 1.167 (n=21, 21/21 at 0 or above). Flags: CE02 and CE17 escalation, CE05 and CE12 gone quiet (40 days), CE08 flat (G017, G018), CE14 commitments 5 of 35. C04 has 6 active against a maximum of 4; Unknown (C05) has 1.
 
 **Exit check:** green; the numbers match the audit exactly. Commit `feat(metrics): GAS score, flags, splits`.
 
