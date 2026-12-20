@@ -331,7 +331,7 @@ Pages (`st.tabs`, shown per role):
 
 - [x] Fresh clone into a temporary folder → the 3 commands → app runs; `pytest -q` green
 - [x] `code-review` (medium) + `simplify`; fix the real findings
-- [ ] Record the demo (≤ 2 min) following `docs/plans/02-demo-script.md`
+- [ ] Record the demo (≤ 2 min) following the demo script (kept locally, not in the repo)
 - [x] Push to a public GitHub repo; check the README renders
 - [x] (added) `views.issues_view`, `metrics.flag_no_known_coach`, malformed-row blocking in `_read`, malformed AI responses fall back, per-session AI toggle; 7 new tests
 - [ ] Draft the email to jyoti@whitespaces.com (subject "Tool A – Lokesh Maheshwari") with the 5 items; **Lokesh sends it himself**

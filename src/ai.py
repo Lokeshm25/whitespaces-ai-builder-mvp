@@ -15,6 +15,7 @@ import urllib.request
 from pathlib import Path
 
 from src.ingest import LEVEL_KEYS
+
 _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
