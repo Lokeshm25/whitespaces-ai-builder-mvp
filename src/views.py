@@ -74,13 +74,15 @@ def issues_view(ds: Dataset, role: str, coach_id: str | None = None) -> list[dic
     """Every issue is listed, so the count stays honest, but escalation detail is shown only to that coachee's coach."""
     if not can_see_issues(role):
         raise PermissionError(f"{role} cannot see data issues")
-    rows = []
+    rows, hidden = [], []
     for i in ds.issues:
         row = {k: v for k, v in i.__dict__.items() if k not in ("coach_only", "coachee_id")}
         owner = ds.coachees.get(i.coachee_id, {}).get("coach_id")
         if i.coach_only and (role != "Coach" or owner != coach_id):
-            row.update(line=None, record_id="(hidden)",
-                       problem="Escalation field had a non-standard value",
-                       note="Details are visible to the coachee's coach only")
-        rows.append(row)
-    return rows
+            # listed last with every detail hidden, so neither its place in the file nor its action gives it away
+            hidden.append({**row, "line": None, "record_id": "(hidden)", "action": "(hidden)",
+                           "problem": "Escalation field had a non-standard value",
+                           "note": "Details are visible to the coachee's coach only"})
+        else:
+            rows.append(row)
+    return rows + hidden
