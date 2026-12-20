@@ -56,3 +56,13 @@ The pre-session coach brief, the Arabic RTL toggle, login (the brief says a role
 - **Commitments kept < 50%:** total kept ÷ total made across valid sessions, excluding blocked commitment values.
 - **Escalation:** any valid session with escalation = Y after normalising ("yes", "y", "true" → Y; "no", "n", "false" → N). **Any other value is treated as Y and flagged** (fail safe: never miss a wellbeing case).
 - **Coach over maximum:** unique active coachees (start ≤ AS_OF ≤ end) > `max_active_coachees`. Coachees with an unknown coach are counted under "Unknown (C05)".
+
+## D9 — Models: Groq `openai/gpt-oss-120b`, Ollama `qwen2.5:7b`
+
+- **Date:** 2026-12-21
+- **Context:** the plan assumed Llama 3.3 on Groq, but Groq's live model list (checked 2026-12-21) no longer offers it. Groq has `openai/gpt-oss-120b`, `openai/gpt-oss-20b` and `qwen/qwen3.8-27b`. Locally, Ollama has `qwen2.5:7b`, `qwen2.5:3b`, `qwen2.5:1.5b` and `llama3.2:1b`.
+- **Test:** the same GAS-levels prompt, in JSON mode, sent to each model.
+- **Decision:** Groq `openai/gpt-oss-120b` with `reasoning_effort: "low"` and `include_reasoning: false` (0.7 s; clean, observable levels). Ollama backup `qwen2.5:7b` (about 11 s on a cold start; good levels). Both use `response_format: {"type": "json_object"}`, which both support according to their docs (Context7, 2026-12-21).
+- **Rejected:** `qwen/qwen3.8-27b`, which wrote the levels as first-person action plans ("I will delegate…") instead of outcomes someone could observe; `gpt-oss-20b`, because 120b is just as fast on Groq; the smaller local models, which are weaker at following the format.
+- **Prompt fix found in testing:** none of the models followed this dataset's level wording on their own (in `goals.csv`, −1 = "No change from baseline"). The prompt states the 5-level convention and includes one example taken from `goals.csv` (G001).
+- **Next step for the Gulf:** Groq also hosts `allam-2-7b`, built in Saudi Arabia by SDAIA. It's a candidate for clients who need an Arabic-capable or Saudi-made model, behind the same provider list.

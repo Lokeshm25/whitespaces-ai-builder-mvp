@@ -219,7 +219,16 @@ Thresholds are named constants at the top: `NO_SESSION_DAYS = 28`, `FLAT_WINDOW 
 
 **Exit check:** green; the numbers match the audit exactly. Commit `feat(metrics): GAS score, flags, splits`.
 
-## Phase 4 — Store and AI layer (TDD, ≈ 30 min)
+## Phase 4 — Store and AI layer (TDD, ≈ 30 min) ✅
+
+**Review notes (2026-12-21, before implementing):**
+- Models: Llama 3.3 is gone from Groq. A live comparison picked `openai/gpt-oss-120b` (Groq) and `qwen2.5:7b` (Ollama); see D9. Groq gets `reasoning_effort: "low"` and `include_reasoning: false`, so only the JSON answer comes back.
+- The prompt must state this dataset's level wording (−2 worse than today, −1 no change from baseline, 0 expected, +1 better than expected, +2 best plausible) and include one example from `goals.csv`. In the trial, no model followed the wording unprompted. Added test `test_prompt_states_level_convention`.
+- `.env` loading: a 6-line reader in `ai.py` (`os.environ` wins), instead of a `python-dotenv` dependency.
+- `is_enabled()` reads the environment **at call time**, not at import, so tests and the app can turn AI off without restarting.
+- Timeouts per provider: Groq 20 s, Ollama 60 s (a cold start took 11 s in the trial).
+- Every provider's error text is collected, so `AIUnavailable` says *why* (for example "groq: HTTP 401; ollama: connection refused"), never just "failed".
+- Parsing also checks that the 5 levels are different from each other (`test_parse_duplicate_levels_raises`): a cheap guard against a model repeating itself.
 
 ### 4a `src/store.py`
 ```python
@@ -228,9 +237,9 @@ def approve(record_id: str, approver: str, final_payload: dict, path=DEFAULT) ->
 def list_records(subject_id: str | None = None, path=DEFAULT) -> list[dict]
 ```
 Record: `{id, kind, subject_id, status: "draft"|"approved", label: "Draft"|"Approved", payload, final_payload, provider, created_at, approved_by, approved_at}`. Atomic write (`tmp` + `os.replace`). A missing file means no records yet.
-- [ ] `test_draft_then_approve` — the status, label, approver and timestamp are set; the original draft payload is kept next to the edited final one (an audit trail of the human edit)
-- [ ] `test_approve_twice_rejected` / `test_unknown_id_raises`
-- [ ] `test_store_survives_reload` — write, then read with a fresh call (uses `tmp_path`)
+- [x] `test_draft_then_approve` — the status, label, approver and timestamp are set; the original draft payload is kept next to the edited final one (an audit trail of the human edit)
+- [x] `test_approve_twice_rejected` / `test_unknown_id_raises`
+- [x] `test_store_survives_reload` — write, then read with a fresh call (uses `tmp_path`)
 
 ### 4b `src/ai.py`
 ```python
@@ -245,11 +254,15 @@ def draft_gas_levels(goal_statement: str, competency: str) -> tuple[dict, str]  
 - Ask for JSON only (`response_format: {"type": "json_object"}` where supported); strip code fences before `json.loads`.
 - Timeout of 20 s per provider; try the next on any error; if all fail → `AIUnavailable`.
 - Before writing the call: **Context7** for Groq's chat completions + current model IDs, and Ollama's OpenAI-compatible endpoint. Record the chosen models in a D9 decision.
-- [ ] `test_ai_off_makes_no_call` — with `AI_ENABLED=False` → `AIDisabled`, and no HTTP call (urllib monkeypatched to fail if called)
-- [ ] `test_prompt_contains_only_goal_and_competency` — no "private", "note" or "escalation" text in the messages
-- [ ] `test_parse_valid_json` / `test_parse_fenced_json` / `test_parse_missing_level_raises`
-- [ ] `test_falls_back_to_second_provider` — the first provider raises, the second returns valid JSON → the provider name is "ollama"
-- [ ] Manual: with Ollama running, draft levels for G001 and check that the result reads sensibly
+- [x] `test_ai_off_makes_no_call` — with `AI_ENABLED=False` → `AIDisabled`, and no HTTP call (urllib monkeypatched to fail if called)
+- [x] `test_prompt_contains_only_goal_and_competency` — no "private", "note" or "escalation" text in the messages
+- [x] `test_parse_valid_json` / `test_parse_fenced_json` / `test_parse_missing_level_raises`
+- [x] `test_falls_back_to_second_provider` — the first provider raises, the second returns valid JSON → the provider name is "ollama"
+- [x] Manual: with Ollama running, draft levels for G001 and check that the result reads sensibly
+
+- [x] (added) `level_warnings()`, which flags adjacent levels describing the same outcome (found in a live Ollama draft, ai_log entry 5), plus tests `test_warns_when_levels_overlap` and `test_no_warning_for_house_style_levels`; also `test_ai_off_by_default`, `test_parse_accepts_unsigned_keys`, `test_parse_not_json_raises`, `test_all_providers_fail_says_why`, `test_groq_skipped_without_key`, `test_draft_signature_cannot_take_notes`, `test_missing_file_means_no_records`
+
+**Result:** 64 passed. Live drafts: Groq `gpt-oss-120b` in 0.7 s (clean levels); Ollama `qwen2.5:7b` in 1.5 s when warm (−1 overlapped 0, now warned).
 
 **Exit check:** green; one real draft produced by Groq or Ollama. Commit `feat(ai): swappable provider layer with draft store`.
 

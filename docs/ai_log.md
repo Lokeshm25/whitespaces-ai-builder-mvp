@@ -19,4 +19,22 @@
 - **Caught how:** before finalising the plan, every expected value was re-checked against the raw rows (`grep G012 sessions.csv`).
 - **Fix:** split it into two tests: `test_missing_rating_skipped_in_trend` (the real effect on the data) and `test_blank_latest_rating_falls_back` (a small fixture where the blank rating really is the latest).
 
+### 3 — Model choice: one model misread the task, and none followed the house style unprompted
+- **Delegated:** drafting 5 GAS levels from a goal statement. The same prompt was sent to Groq `gpt-oss-120b`, Groq `qwen3.8-27b` and local `qwen2.5:7b`.
+- **What went wrong:** `qwen3.8-27b` wrote the levels as first-person action plans ("I will delegate one simple task…"), not outcomes someone could observe. GAS levels describe what success looks like, not what to do. None of the three followed this dataset's convention either (−1 = "No change from baseline").
+- **Caught how:** reading the drafts side by side against the 49 real goals in `goals.csv`.
+- **Fix:** `qwen3.8-27b` dropped (decision D9); the prompt now states the 5-level convention and includes one real example (G001). `test_prompt_states_level_convention` keeps that wording in the prompt.
+
+### 4 — Claude's privacy test confused two meanings of "escalation"
+- **Delegated:** Claude Code wrote a test that the AI prompt never contains private notes or escalations (banned words: "note", "escalation", "wellbeing", …).
+- **What went wrong:** the test's own sample goal was "team closes reconciliations *without escalation*", a business escalation, so the test failed for the wrong reason. A keyword check can't tell a work escalation from a wellbeing escalation.
+- **Caught how:** the test ran red before the feature was finished; reading the failure showed that the word came from the goal text, not from a leak.
+- **Fix:** the test now checks what matters: the fixed prompt text has no note or escalation data, and the only user input is exactly the goal and the competency. A second test (`test_draft_signature_cannot_take_notes`) asserts that the function cannot even receive a note.
+
+### 5 — The local model drafted two levels that mean the same thing
+- **Delegated:** a live draft from `qwen2.5:7b` (Ollama) for "AML concerns raised within the same week".
+- **What went wrong:** its −1 level ("No change from baseline: AML concerns raised within the same week **as planned**") describes the same outcome as its 0 level ("raised within the same week"). A coach rating against these levels couldn't tell −1 from 0. The texts differ, so the "levels repeat each other" check passed it.
+- **Caught how:** reading the live output before relying on it.
+- **Fix:** `ai.level_warnings()` flags adjacent levels whose outcome text contains the other's. The coach sees the warning next to the **Draft** label. It warns rather than blocks, because only the human approval can judge meaning. Test: `test_warns_when_levels_overlap` uses this exact output.
+
 <!-- Add entries as they happen in Phases 1–5: what was delegated, what went wrong, how it was caught, which test now prevents it. Aim for 3–5 in total. -->
