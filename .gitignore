@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and local state
+.env
+var/
+
+# Personal notes and the original brief pack (contains a private chat export)
+CLAUDE.local.md
+Given Task Details/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
