@@ -31,16 +31,10 @@
 - **Caught how:** the test ran red before the feature was finished; reading the failure showed that the word came from the goal text, not from a leak.
 - **Fix:** the test now checks what matters: the fixed prompt text has no note or escalation data, and the only user input is exactly the goal and the competency. A second test (`test_draft_signature_cannot_take_notes`) asserts that the function cannot even receive a note.
 
-### 5 — The local model drafted two levels that mean the same thing
-- **Delegated:** a live draft from `qwen2.5:7b` (Ollama) for "AML concerns raised within the same week".
-- **What went wrong:** its −1 level ("No change from baseline: AML concerns raised within the same week **as planned**") describes the same outcome as its 0 level ("raised within the same week"). A coach rating against these levels couldn't tell −1 from 0. The texts differ, so the "levels repeat each other" check passed it.
-- **Caught how:** reading the live output before relying on it.
-- **Fix:** `ai.level_warnings()` flags adjacent levels whose outcome text contains the other's. The coach sees the warning next to the **Draft** label. It warns rather than blocks, because only the human approval can judge meaning. Test: `test_warns_when_levels_overlap` uses this exact output.
-
-### 6 — Groq invented a target number the prompt told it not to
-- **Delegated:** a live draft from Groq `gpt-oss-120b` in the app (Coach Omar, goal "AML concerns raised within the same week").
-- **What went wrong:** the +1 level said "raised within **2‑3 days** of identification", even though the prompt says "Do not invent numbers". A target like that is the coach's decision with the coachee, not the model's.
-- **Caught how:** reading the draft during the browser smoke test of the AI draft tab.
-- **Fix:** `ai.level_warnings(levels, goal)` now also warns when a level contains a number that isn't in the goal text. In the demo, the coach edited that line before approving, and the record keeps both versions. Tests: `test_warns_on_invented_number` (this exact output) and `test_number_from_goal_is_fine`.
-
-<!-- Add entries as they happen in Phases 1–5: what was delegated, what went wrong, how it was caught, which test now prevents it. Aim for 3–5 in total. -->
+### 5 — Both models produced levels a coach couldn't use as written
+- **Delegated:** live drafts of the 5 levels for the goal "AML concerns raised within the same week", once from local `qwen2.5:7b` (Ollama) and once from Groq `gpt-oss-120b` in the app.
+- **What went wrong:** two different failures.
+  - Ollama's −1 level ("No change from baseline: AML concerns raised within the same week **as planned**") meant the same as its 0 level ("raised within the same week"). A coach rating against these couldn't tell −1 from 0. The texts differ, so the "levels repeat each other" check passed it.
+  - Groq's +1 level said "raised within **2‑3 days** of identification", although the prompt says "Do not invent numbers". A target like that is for the coach and coachee to agree, not the model.
+- **Caught how:** reading the live output, first in a terminal trial and then in the browser smoke test of the AI draft tab.
+- **Fix:** `ai.level_warnings(levels, goal)` warns when adjacent levels contain each other's outcome text, and when a level has a number that isn't in the goal. The coach sees the warnings next to the **Draft** label. It warns rather than blocks, because only the human approval can judge meaning. In the demo, the coach edits that line before approving, and the record keeps both versions. Tests: `test_warns_when_levels_overlap` and `test_warns_on_invented_number` (each uses the exact live output), plus `test_number_from_goal_is_fine`.

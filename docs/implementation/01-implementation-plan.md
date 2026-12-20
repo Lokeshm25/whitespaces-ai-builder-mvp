@@ -299,18 +299,26 @@ Pages (`st.tabs`, shown per role):
 - [x] Manual smoke test: click every role × tab, with AI off and on; restart the app and check the approvals persist
 
 - [x] (added) `tests/test_app.py`: 9 AppTest tests (every role renders; formula and score shown; partner never sees wellbeing; coach sees the alert and private notes as a positive control; sponsor sees no note; AI off disables drafting); `test_caseload_refused_for_other_roles`, `test_coachee_sees_commitments_sponsor_does_not`, `test_missing_baseline_shown_not_hidden`
-- [x] (added from the smoke test) number warning in `level_warnings` (ai_log entry 6); trend chart on a fixed −2..+2 axis (Altair); plain column headers; readable UTC timestamps; approved levels shown with "(edited by coach)" marks; Deploy button hidden (`toolbarMode = "minimal"`)
+- [x] (added from the smoke test) number warning in `level_warnings` (ai_log entry 5, merged); trend chart on a fixed −2..+2 axis (Altair); plain column headers; readable UTC timestamps; approved levels shown with "(edited by coach)" marks; Deploy button hidden (`toolbarMode = "minimal"`)
 
 **Result:** 86 passed. Browser smoke test (Playwright, 2026-12-21): Partner outcomes/issues, Coach Omar caseload with the CE17 alert and over-capacity, Sponsor CE17 with no note or alert, a live Groq draft → coach edit → approval saved with both versions, and the AI toggle turning off.
 
 **Exit check:** `pytest -q` green; the smoke test is done and noted in the PR or commit. Commit `feat(ui): role views, caseload, outcomes, issues, AI draft`.
 
-## Phase 6 — Submission docs (≈ 30 min)
+## Phase 6 — Submission docs (≈ 30 min) ✅
 
-- [ ] `README.md`: what it is (2 lines + the one-platform story), **3 commands to run**, how to turn AI on (Groq key or Ollama), a feature list mapped to must-haves, what was left out and why (D7), the JSON-vs-database note (D4), tests (`pytest -q`, with the count)
-- [ ] `docs/data_issues_log.md`: final table (issue, file and line, how the tool handles it, the test that proves it)
-- [ ] `docs/ai_log.md`: tools used + 3–5 entries; at least one "AI was wrong → how caught → test name"
-- [ ] `docs/partner_memo.md`: one page, leading with the answer: the cohort result, who needs attention now (CE02/CE17 escalations, C04 over capacity, CE05/CE12 gone quiet, CE14 commitments), 11 data issues found, top 3 risks, what to build next (B and C on a shared data model; SQLite; Gulf-hosted model)
+**Review notes (2026-12-21, before implementing):**
+- Every test name in the data issues and AI logs exists (checked with grep). Row 7 (S0058) now points to `test_missing_rating_skipped_in_trend`, the test that proves its effect, not only the generic planted-errors test.
+- The AI log has 6 entries but the brief asks for 3–5: merge entries 5 and 6 (both are output problems caught by reading live drafts and fixed in `level_warnings`).
+- The memo goes to a partner, and the tool hides escalation details from the partner. So the memo gives the count of open wellbeing referrals only, with no names or IDs, and says the coach holds them. This keeps the memo consistent with our own access rule.
+- Memo numbers are printed from `metrics.py` (cohort 1.17, n=21, 21/21 at or above 0; splits; flags; caseloads), not typed from memory.
+
+- [x] `README.md`: what it is (2 lines + the one-platform story), **3 commands to run**, how to turn AI on (Groq key or Ollama), a feature list mapped to must-haves, what was left out and why (D7), the JSON-vs-database note (D4), tests (`pytest -q`, with the count)
+- [x] `docs/data_issues_log.md`: final table (issue, file and line, how the tool handles it, the test that proves it)
+- [x] `docs/ai_log.md`: tools used + 3–5 entries; at least one "AI was wrong → how caught → test name"
+- [x] `docs/partner_memo.md`: one page, leading with the answer: the cohort result, who needs attention now (CE02/CE17 escalations, C04 over capacity, CE05/CE12 gone quiet, CE14 commitments), 11 data issues found, top 3 risks, what to build next (B and C on a shared data model; SQLite; Gulf-hosted model)
+
+**Result:** README (3 commands, must-have map, JSON-vs-database, left out and why); AI log at 5 entries (5 and 6 merged); data issues log row 7 points to its specific test; partner memo on one page (~580 words), every number printed from `metrics.py`. 86 tests still pass.
 
 ## Phase 7 — Verify and submit
 
