@@ -44,7 +44,7 @@ whitespaces-ai-builder-mvp/
 ├── data/                     # 4 raw CSVs (unchanged)
 ├── var/                      # approvals.json (git-ignored, created at runtime)
 ├── docs/                     # this folder
-├── .env.example  .gitignore  requirements.txt  requirements-dev.txt  pytest.ini
+├── .env.example  .gitignore  .gitattributes  requirements.txt  pytest.ini
 ├── CLAUDE.md  README.md
 ```
 
@@ -81,14 +81,20 @@ Blocked rows are **not** in `Dataset` (they appear only in `issues`). Flagged an
 - [x] `docs/README.md`, plans 01–03, findings 01–02, decisions D1–D8, this plan
 - [x] `docs/ai_log.md` (started), `docs/data_issues_log.md` (draft), `docs/partner_memo.md` (placeholder)
 
-## Phase 1 — Scaffold (≈ 10 min)
+## Phase 1 — Scaffold (≈ 10 min) ✅
 
-**Files:** `requirements.txt`, `requirements-dev.txt`, `pytest.ini`, `.env.example`, `src/__init__.py`, `data/*.csv`, `tests/conftest.py`, `tests/test_data_unchanged.py`, `app.py` (stub)
+**Review notes (2026-12-20, before implementing):**
+- This repo has `core.autocrlf=true` and the CSVs use LF line endings. A Windows clone would turn them into CRLF and break the hash test (the data would look edited). Added task 1.0: `.gitattributes` with `data/*.csv -text`, so git keeps the bytes exact.
+- "3 commands" doesn't fit venv activation, which differs by operating system. Dropped `requirements-dev.txt`: one `requirements.txt` with streamlit and pytest. README commands: `pip install -r requirements.txt` → `streamlit run app.py` → `pytest -q`, with a venv as an optional extra. The final file map is updated to match.
+- `tests/conftest.py` moves to Phase 2: there's no dataset to load until then.
 
-- [ ] 1.1 Copy the 4 CSVs from `Given Task Details/toolA_coaching/toolA_coaching/` to `data/` (copy, never open and re-save in Excel).
-- [ ] 1.2 `requirements.txt`: `streamlit` (pin the version installed). `requirements-dev.txt`: `-r requirements.txt` + `pytest`.
-- [ ] 1.3 `pytest.ini`: `testpaths = tests`, `pythonpath = .`
-- [ ] 1.4 `.env.example`:
+**Files:** `.gitattributes`, `requirements.txt`, `pytest.ini`, `.env.example`, `src/__init__.py`, `data/*.csv`, `tests/test_data_unchanged.py`, `app.py` (stub)
+
+- [x] 1.0 `.gitattributes`: `data/*.csv -text` (byte-exact on every operating system)
+- [x] 1.1 Copy the 4 CSVs from `Given Task Details/toolA_coaching/toolA_coaching/` to `data/` (copy, never open and re-save in Excel).
+- [x] 1.2 `requirements.txt`: `streamlit` and `pytest`, each pinned to the version installed.
+- [x] 1.3 `pytest.ini`: `testpaths = tests`, `pythonpath = .`
+- [x] 1.4 `.env.example`:
   ```
   AI_ENABLED=false
   GROQ_API_KEY=
@@ -96,9 +102,9 @@ Blocked rows are **not** in `Dataset` (they appear only in `issues`). Flagged an
   OLLAMA_BASE_URL=http://127.0.0.1:11434/v1
   OLLAMA_MODEL=qwen2.5:7b
   ```
-- [ ] 1.5 `tests/test_data_unchanged.py`: SHA-256 of each `data/*.csv` equals the hash recorded today, so we can prove the raw files were never edited.
-- [ ] 1.6 `app.py` stub: `st.title("Coaching Pathway Tracker")`.
-- [ ] 1.7 Create `.venv`, install, `pytest -q` → 4 passed; `streamlit run app.py` shows the title.
+- [x] 1.5 `tests/test_data_unchanged.py`: SHA-256 of each `data/*.csv` equals the hash recorded today, so we can prove the raw files were never edited.
+- [x] 1.6 `app.py` stub: `st.title("Coaching Pathway Tracker")`.
+- [x] 1.7 Create `.venv`, `pip install -r requirements.txt`, `pytest -q` → 4 passed; `streamlit run app.py` shows the title.
 
 **Exit check:** `pytest -q` is green and the app opens. Commit `chore: scaffold`.
 
