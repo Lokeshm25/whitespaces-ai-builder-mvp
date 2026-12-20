@@ -10,7 +10,7 @@ Deadline: **Tue 22 Dec 2026, 11:59 PM IST** (submit to jyoti@whitespaces.com, su
 - If the plan and the code disagree, stop and ask. Don't silently pick one.
 
 ## Architecture in one breath
-Python 3.11 · stdlib `csv` ingest → `src/ingest.py` (clean rows + an issue list) → `src/metrics.py` (pure maths, `AS_OF = 2026-12-10`) → `src/views.py` (what each role may see) → `app.py` (Streamlit, a role switcher with no login) · `src/ai.py` is the **only** LLM caller (Groq, then local Ollama, both through the OpenAI-style `/v1/chat/completions`; off by default) · `src/store.py` is the **only** storage code (a JSON file in `var/`).
+Python 3.11 · stdlib `csv` ingest → `src/ingest.py` (clean rows + an issue list; defines `AS_OF = 2026-12-10`) → `src/metrics.py` (pure maths) → `src/views.py` (what each role may see) → `app.py` (Streamlit, a role switcher with no login) · `src/ai.py` is the **only** LLM caller (Groq, then local Ollama, both through the OpenAI-style `/v1/chat/completions`; off by default) · `src/store.py` is the **only** storage code (a JSON file in `var/`).
 
 ## Hard rules (from the brief; breaking one costs points)
 - **Raw CSVs in `data/` are never edited.** Every fix happens in code and is logged as an issue.

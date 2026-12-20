@@ -13,7 +13,7 @@
 ## Global constraints (apply to every phase)
 
 - Python 3.11, Streamlit, pytest. Runtime dependencies: `streamlit` only (pandas comes with it). Dev: `pytest`. **No other dependencies** without a decision entry.
-- `AS_OF = date(2026, 12, 10)` is defined once, in `src/metrics.py`, and imported everywhere else.
+- `AS_OF = date(2026, 12, 10)` is defined once, in `src/ingest.py` (moved from metrics in the Phase 2 review), and imported everywhere else.
 - `data/` holds the 4 CSVs **byte-for-byte unchanged**. Phase 1 adds a test that checks their SHA-256 hashes.
 - Every data problem becomes an `Issue`. Validation is **rule-based**: no `if id == "S0014"` anywhere in `src/`. Tests may name IDs; source code may not.
 - Only `src/ai.py` makes network calls. Only `src/store.py` touches `var/`.
@@ -108,51 +108,61 @@ Blocked rows are **not** in `Dataset` (they appear only in `issues`). Flagged an
 
 **Exit check:** `pytest -q` is green and the app opens. Commit `chore: scaffold`.
 
-## Phase 2 — Ingest and validation (TDD, ≈ 35 min)
+## Phase 2 — Ingest and validation (TDD, ≈ 35 min) ✅
 
-**File:** `src/ingest.py` · **Tests:** `tests/test_ingest.py`
+**Review notes (2026-12-20, before implementing):**
+- `AS_OF` moves from `metrics.py` to `ingest.py`. Rule S2 needs it and `metrics` imports `ingest`, so keeping it in metrics would create a circular import. `metrics.py` imports it from ingest (still defined in one place). The global constraint is updated.
+- Line numbers come from `csv.DictReader.line_num` (the physical line), not from counting rows, so they stay right if a quoted field ever spans several lines.
+- Files are read with `encoding="utf-8-sig"`, so a file re-saved in Excel with a BOM still loads.
+- `tests/conftest.py` (moved from Phase 1) provides a `ds` fixture loaded once per session, plus a `make_data(tmp_path, edits)` helper that copies `data/` and changes one cell, for the fail-safe tests.
+
+**File:** `src/ingest.py` · **Tests:** `tests/test_ingest.py`, `tests/conftest.py`
 
 Public API: `load_dataset(data_dir: Path = Path("data")) -> Dataset`. Helpers are private (`_read`, `_parse_date`, `_parse_rating`, `_norm_yn`).
 
 Rules, in this order (each rule produces one `Issue` with the given action):
 
 **coaches.csv**
-- [ ] C1 duplicate `coach_id` → block the later row
-- [ ] C2 `max_active_coachees` not a positive int → flag; treated as no limit
+- [x] C1 duplicate `coach_id` → block the later row
+- [x] C2 `max_active_coachees` not a positive int → flag; treated as no limit
 
 **coachees.csv**
-- [ ] CE1 duplicate `coachee_id` → block the later row; the note says "exact duplicate" if every field matches
-- [ ] CE2 `coach_id` not in coaches → flag; keep the row, `coach_known=False`
-- [ ] CE3 `engagement_start` / `engagement_end` not parseable → block
-- [ ] CE4 start > end → flag
+- [x] CE1 duplicate `coachee_id` → block the later row; the note says "exact duplicate" if every field matches
+- [x] CE2 `coach_id` not in coaches → flag; keep the row, `coach_known=False`
+- [x] CE3 `engagement_start` / `engagement_end` not parseable → block
+- [x] CE4 start > end → flag
 
 **goals.csv**
-- [ ] G1 `coachee_id` not in (valid) coachees → block
-- [ ] G2 `baseline_rating` blank → flag, baseline = None; not an int in −2..2 → flag, baseline = None
-- [ ] G3 any of the 5 level texts blank → flag
+- [x] G1 `coachee_id` not in (valid) coachees → block
+- [x] G2 `baseline_rating` blank → flag, baseline = None; not an int in −2..2 → flag, baseline = None
+- [x] G3 any of the 5 level texts blank → flag
 
 **sessions.csv** (needs coachees and goals loaded first)
-- [ ] S1 date: ISO → ok; `DD/MM/YYYY` → correct with a note "read as YYYY-MM-DD"; anything else → block
-- [ ] S2 date > AS_OF → block ("after the as-of date 2026-12-10")
-- [ ] S3 `goal_id` unknown or blocked → block; `coachee_id` unknown → block; the goal's coachee ≠ the row's coachee → block
-- [ ] S4 date outside the coachee's engagement window → flag, keep
-- [ ] S5 `gas_rating` blank → flag, rating = None; not an int in −2..2 → block the value, rating = None, row kept
-- [ ] S6 made/kept not non-negative ints, or kept > made → block the values, both = None, row kept
-- [ ] S7 `escalation_flag` normalised: Y/YES/TRUE/1 → True; N/NO/FALSE/0 → False; anything other than exact "Y"/"N" → correct with a note. **Unknown values → True plus a flag (fail safe)**
-- [ ] S8 `sponsor_checkin`: same normalisation as S7, but unknown → False plus a flag
-- [ ] S9 duplicate `session_id` → block the later row
+- [x] S1 date: ISO → ok; `DD/MM/YYYY` → correct with a note "read as YYYY-MM-DD"; anything else → block
+- [x] S2 date > AS_OF → block ("after the as-of date 2026-12-10")
+- [x] S3 `goal_id` unknown or blocked → block; `coachee_id` unknown → block; the goal's coachee ≠ the row's coachee → block
+- [x] S4 date outside the coachee's engagement window → flag, keep
+- [x] S5 `gas_rating` blank → flag, rating = None; not an int in −2..2 → block the value, rating = None, row kept
+- [x] S6 made/kept not non-negative ints, or kept > made → block the values, both = None, row kept
+- [x] S7 `escalation_flag` normalised: Y/YES/TRUE/1 → True; N/NO/FALSE/0 → False; anything other than exact "Y"/"N" → correct with a note. **Unknown values → True plus a flag (fail safe)**
+- [x] S8 `sponsor_checkin`: same normalisation as S7, but unknown → False plus a flag
+- [x] S9 duplicate `session_id` → block the later row
 
 **Tests (write first, see them fail, then implement):**
-- [ ] `test_all_planted_errors_found` — a parametrised table of the 11 rows from `findings/01-data-audit.md`: (file, line, record_id, action). Each must exist in `issues`.
-- [ ] `test_no_unexpected_issues` — `len(issues) == 11`. (If a rule fires on clean data, that's a bug, or a 12th finding to add to the audit.)
-- [ ] `test_duplicate_coachee_counted_once` — `len(ds.coachees) == 21`
-- [ ] `test_orphan_goal_blocked` — `"G050" not in ds.goals`; `len(ds.goals) == 49`
-- [ ] `test_yes_escalation_normalised` — the S0014 session has `escalation is True` ← **guards the "strict == 'Y'" trap**
-- [ ] `test_unknown_escalation_value_fails_safe` — a tiny temporary CSV with `escalation_flag="maybe"` → True plus a flag issue
-- [ ] `test_non_iso_date_corrected` — S0212's date is `date(2026, 9, 22)`
-- [ ] `test_future_session_blocked` — no session dated after AS_OF; `len(ds.sessions) == 244`
-- [ ] `test_bad_values_nulled_not_dropped` — S0023 is present with rating None; S0092 is present with made/kept None
-- [ ] `test_unknown_coach_kept` — CE21 is present with `coach_known is False`
+- [x] `test_all_planted_errors_found` — a parametrised table of the 11 rows from `findings/01-data-audit.md`: (file, line, record_id, action). Each must exist in `issues`.
+- [x] `test_no_unexpected_issues` — `len(issues) == 11`. (If a rule fires on clean data, that's a bug, or a 12th finding to add to the audit.)
+- [x] `test_duplicate_coachee_counted_once` — `len(ds.coachees) == 21`
+- [x] `test_orphan_goal_blocked` — `"G050" not in ds.goals`; `len(ds.goals) == 49`
+- [x] `test_yes_escalation_normalised` — the S0014 session has `escalation is True` ← **guards the "strict == 'Y'" trap**
+- [x] `test_unknown_escalation_value_fails_safe` — a tiny temporary CSV with `escalation_flag="maybe"` → True plus a flag issue
+- [x] `test_non_iso_date_corrected` — S0212's date is `date(2026, 9, 22)`
+- [x] `test_future_session_blocked` — no session dated after AS_OF; `len(ds.sessions) == 244`
+- [x] `test_bad_values_nulled_not_dropped` — S0023 is present with rating None; S0092 is present with made/kept None
+- [x] `test_unknown_coach_kept` — CE21 is present with `coach_known is False`
+
+- [x] (added) `test_real_escalation_kept`, `test_unparseable_date_blocked`, `test_missing_baseline_is_none`, `test_session_before_engagement_kept`, `test_types_converted`
+
+**Result:** 29 passed; the issue log matches the audit exactly (11 issues: 5 block, 4 flag, 2 correct). Dataset: 4 coaches, 21 coachees, 49 goals, 244 sessions.
 
 **Exit check:** `pytest -q` is green; `issues` has exactly 11 entries matching the audit table. Commit `feat(ingest): validation with issue log`.
 
