@@ -135,7 +135,7 @@ The AI draft tab appears only where `views.can_use_ai(role)` is true (Coach). Da
    The caption warns that groups of 4 to 11 people are signals, not proof.
 
 ### 5.2 Caseload (Partner and Coach)
-**You see:** a table of coachees with ID, name, coach, GAS score and flags, and below it a coach capacity table.
+**You see:** a line such as "5 of 21 coachees need action", then a table of every coachee (ID, name, coach, GAS score, flags) with the flagged ones first, and below it a coach capacity table.
 
 **Behind it:**
 1. `views.caseload_view(ds, role, coach_id)`:
@@ -181,7 +181,7 @@ The AI draft tab appears only where `views.can_use_ai(role)` is true (Coach). Da
 1. The count line uses `ds.issues` directly, so the total is always honest.
 2. The table comes from `views.issues_view(ds, role, coach_id)`:
    - Escalation issues (`coach_only=True`) are shown in full **only** to the coach of that coachee. Example: S0014 belongs to CE02, so Coach Amal sees "escalation_flag is 'yes' … escalation raised for the coach".
-   - **Everyone else** (the partner, other coaches) sees that row moved to the end, with line, record, action and details replaced by "(hidden)" and "Details are visible to the coachee's coach only".
+   - **Everyone else** (the partner, other coaches) sees that row moved to the end, with the line left blank, record, action and details replaced by "(hidden)" and "Details are visible to the coachee's coach only".
    - **Sponsor and Coachee:** refused (`PermissionError`).
 3. The table is sized to show all rows without scrolling.
 

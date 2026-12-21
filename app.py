@@ -78,15 +78,17 @@ def render_pathway(cid: str):
 
 
 def render_caseload():
-    rows = views.caseload_view(ds, role, coach_id)
+    rows = sorted(views.caseload_view(ds, role, coach_id), key=lambda r: not r["flags"])  # needs-action first
     if role == "Coach":
         for cid in (r["coachee_id"] for r in rows):
             if reason := metrics.flag_escalation(ds, cid):
                 st.error(f"{ds.coachees[cid]['display_name']} ({cid}): {reason}")
-    st.markdown(f"**Flags:** {', '.join(f.label for f in metrics.FLAGS if role == 'Coach' or not f.coach_only)}")
+    st.markdown(f"**{sum(bool(r['flags']) for r in rows)} of {len(rows)} coachees need action.** Flags checked: "
+                f"{', '.join(f.label for f in metrics.FLAGS if role == 'Coach' or not f.coach_only)}.")
     st.dataframe(pd.DataFrame([{"ID": r["coachee_id"], "Coachee": r["name"], "Coach": r["coach"],
                                 "GAS": "—" if r["gas"] is None else f"{r['gas']:+.2f}", "Flags": r["flags"]}
-                               for r in rows]), hide_index=True)
+                               for r in rows]), hide_index=True, height="content",
+                 column_config={"Flags": st.column_config.TextColumn(width="large")})
     st.markdown("**Coach capacity** (active coachees vs maximum)")
     cap = [r for r in metrics.coach_caseload(ds) if role == "Partner" or r["coach_id"] == coach_id]
     st.dataframe(pd.DataFrame([{"Coach": r["name"], "Active": r["active"], "Max": r["max"],
@@ -111,8 +113,8 @@ def render_issues():
     counts = Counter(i.action for i in ds.issues)
     st.markdown(f"**{len(ds.issues)} data issues found:** {counts['block']} blocked (left out), "
                 f"{counts['flag']} flagged (kept, shown with a warning), {counts['correct']} corrected (in code, never in the file).")
-    st.dataframe(pd.DataFrame(views.issues_view(ds, role, coach_id)), hide_index=True,
-                 height=35 * (len(ds.issues) + 1) + 3)  # show every issue without scrolling
+    st.dataframe(pd.DataFrame(views.issues_view(ds, role, coach_id)).rename(columns=str.capitalize)
+                 .rename(columns={"Record_id": "Record"}), hide_index=True, height="content")
 
 
 def render_ai_draft():

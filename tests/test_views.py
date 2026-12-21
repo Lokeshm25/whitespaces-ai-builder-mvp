@@ -78,6 +78,7 @@ def test_partner_issues_hide_escalation_detail(ds):
     text = _text(_s0014(rows))
     assert "S0014" not in text and "escalation raised" not in text
     assert rows[-1]["record_id"] == "(hidden)" and rows[-1]["action"] == "(hidden)"  # no position or action hint
+    assert rows[-1]["line"] == ""  # blank, not "None", in the table
 
 
 def test_coach_sees_own_escalation_issue_only(ds):

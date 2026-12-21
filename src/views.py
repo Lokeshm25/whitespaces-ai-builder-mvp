@@ -80,7 +80,7 @@ def issues_view(ds: Dataset, role: str, coach_id: str | None = None) -> list[dic
         owner = ds.coachees.get(i.coachee_id, {}).get("coach_id")
         if i.coach_only and (role != "Coach" or owner != coach_id):
             # listed last with every detail hidden, so neither its place in the file nor its action gives it away
-            hidden.append({**row, "line": None, "record_id": "(hidden)", "action": "(hidden)",
+            hidden.append({**row, "line": "", "record_id": "(hidden)", "action": "(hidden)",
                            "problem": "Escalation field had a non-standard value",
                            "note": "Details are visible to the coachee's coach only"})
         else:
