@@ -20,7 +20,7 @@
 ## D3 — Ingest with stdlib `csv`, not pandas
 
 **Decision:** read every cell as a string with `csv.DictReader`, validate each value, then convert it.
-**Why:** pandas silently turns "yes", blanks and 22/09/2026 into types or NaN, which hides exactly the planted errors we must catch. With `csv`, every line number is exact. Pandas still arrives as a Streamlit dependency and is used only for display.
+**Why:** pandas silently turns "yes", blanks and 22/09/2026 into types or NaN, which hides exactly the planted errors we must catch. With `csv`, every line number is exact. Pandas (and Altair, for the trend chart) are used only for display in `app.py`; both are pinned in `requirements.txt` because the app imports them directly.
 
 ## D4 — Store drafts and approvals in a JSON file, behind one module
 

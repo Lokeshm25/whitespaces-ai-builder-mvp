@@ -24,7 +24,7 @@ Python 3.11 · stdlib `csv` ingest → `src/ingest.py` (clean rows + an issue li
 - **No secrets in git.** The Groq key lives in `.env` (git-ignored); `.env.example` holds placeholders.
 
 ## Commands
-- Setup: `python -m venv .venv` · `.venv\Scripts\activate` (Windows) · `pip install -r requirements.txt` (streamlit and pytest in one file)
+- Setup: `python -m venv .venv` · `.venv\Scripts\activate` (Windows) · `pip install -r requirements.txt` (streamlit, pandas, altair and pytest in one file)
 - `data/*.csv` is `-text` in `.gitattributes`: never let git or an editor change its line endings
 - Run: `streamlit run app.py`
 - Test: `pytest -q`
